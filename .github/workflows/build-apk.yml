@@ -1,6 +1,6 @@
 name: Build Crypto Pump Hunter APK
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
@@ -12,68 +12,54 @@ build:
 runs-on: ubuntu-22.04
 
 steps:
-  - name: دریافت کد پروژه
+  - name: Checkout
     uses: actions/checkout@v5
 
-  - name: استخراج فایل فشرده
+  - name: Extract source
     run: |
       sudo apt-get update
       sudo apt-get install -y unzip
       unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
       test -f mobile_app/buildozer.spec
 
-  - name: نصب پایتون
+  - name: Setup Python
     uses: actions/setup-python@v6
     with:
       python-version: '3.11'
 
-  - name: نصب جاوا
+  - name: Setup Java
     uses: actions/setup-java@v5
     with:
       distribution: temurin
       java-version: '17'
 
-  - name: نصب Android SDK
+  - name: Setup Android SDK
     uses: android-actions/setup-android@v3
 
-  - name: نصب ابزارهای Android و AIDL
+  - name: Install Android tools
     run: |
       yes | sdkmanager --licenses || true
-      sdkmanager --install \
-        "platform-tools" \
-        "platforms;android-35" \
-        "build-tools;35.0.0" \
-        "build-tools;34.0.0" \
-        "build-tools;33.0.2"
-
+      sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       find "$ANDROID_HOME/build-tools" -name aidl
 
-  - name: نصب وابستگی‌های سیستم
+  - name: Install dependencies
     run: |
-      sudo apt-get update
       sudo apt-get install -y \
-        git zip unzip \
-        build-essential \
-        autoconf automake libtool \
-        pkg-config cmake \
-        zlib1g-dev \
-        libncurses5-dev \
-        libncursesw5-dev \
+        git zip unzip build-essential \
+        autoconf automake libtool pkg-config cmake \
+        zlib1g-dev libncurses5-dev libncursesw5-dev \
         libffi-dev libssl-dev
 
-  - name: نصب Buildozer
+  - name: Install Buildozer
     run: |
       python -m pip install --upgrade pip setuptools wheel
       pip install buildozer cython==0.29.36
 
-  - name: ساخت برنامه اندروید
+  - name: Build APK
     working-directory: mobile_app
-    run: |
-      export ANDROIDSDK="$ANDROID_HOME"
-      export ANDROIDNDK="$HOME/.buildozer/android/platform/android-ndk"
-      buildozer -v android debug
+    run: buildozer -v android debug
 
-  - name: ذخیره فایل APK
+  - name: Upload APK
     uses: actions/upload-artifact@v4
     with:
       name: CryptoPumpHunter-APK
