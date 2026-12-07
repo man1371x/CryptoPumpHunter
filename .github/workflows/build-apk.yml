@@ -1,4 +1,31 @@
-      - name: نمایش تنظیمات اندروید
+name: Crypto Pump Hunter APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Extract project
+        run: |
+          unzip -q CryptoPumpHunter_APK_SOURCE.zip -d extracted
+
+      - name: Show Android configuration
         run: |
           echo "BUILD CONFIGURATION"
           cat extracted/mobile_app/buildozer.spec
+
+      - name: Show project files
+        run: |
+          find extracted/mobile_app -maxdepth 2 -type f
