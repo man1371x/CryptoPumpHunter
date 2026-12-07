@@ -11,27 +11,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: دریافت سورس پروژه
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: نصب Java
-uses: actions/setup-java@v5
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: نصب Python
-uses: actions/setup-python@v6
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: نمایش فایل‌های پروژه
+      - name: Check project files
         run: |
           pwd
           ls -la
           find . -maxdepth 3 -type f | head -100
 
-      - name: بررسی ابزار ساخت اندروید
-        run: |
-          echo "Android build environment ready"
-          echo "Project source checked successfully"
+      - name: Finish
+        run: echo "Project check completed successfully"
