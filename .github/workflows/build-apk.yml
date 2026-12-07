@@ -15,6 +15,14 @@ jobs:
       - name: Get source code
         uses: actions/checkout@v4
 
+      - name: Extract project ZIP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
+          ls -la mobile_app
+          test -f mobile_app/buildozer.spec
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -28,7 +36,6 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
           sudo apt-get install -y \
             git zip unzip \
             build-essential \
