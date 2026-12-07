@@ -1,4 +1,4 @@
-name: Build Crypto Pump Hunter APK
+name: Crypto Pump Hunter APK
 
 on:
   workflow_dispatch:
@@ -7,31 +7,23 @@ on:
       - main
 
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
-      - name: دریافت سورس پروژه
+      - name: دریافت سورس
         uses: actions/checkout@v5
 
-      - name: نصب Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: نصب ابزار ZIP
+        run: sudo apt-get update && sudo apt-get install -y unzip
 
-      - name: نصب Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: بررسی فایل‌های پروژه
+      - name: بررسی فایل ZIP
         run: |
-          pwd
-          ls -la
-          find . -maxdepth 3 -type f | head -100
+          echo "Checking project archive..."
+          unzip -l CryptoPumpHunter_APK_SOURCE.zip
 
-      - name: بررسی محیط ساخت
+      - name: بررسی تنظیمات ساخت
         run: |
-          echo "Crypto Pump Hunter"
-          echo "Environment ready"
+          unzip -q CryptoPumpHunter_APK_SOURCE.zip -d extracted
+          find extracted -maxdepth 4 -type f
+          echo "Inspection completed"
