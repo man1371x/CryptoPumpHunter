@@ -1,26 +1,12 @@
 name: Build Crypto Pump Hunter APK
-
-'on':
-workflow_dispatch:
-push:
-branches:
-- main
-- master
+on: [push, workflow_dispatch]
 
 jobs:
 build:
 runs-on: ubuntu-22.04
-
 steps:
-  - name: Checkout
-    uses: actions/checkout@v5
-
-  - name: Extract source
-    run: |
-      sudo apt-get update
-      sudo apt-get install -y unzip
-      unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
-      test -f mobile_app/buildozer.spec
+- name: Checkout
+uses: actions/checkout@v5
 
   - name: Setup Python
     uses: actions/setup-python@v6
@@ -36,6 +22,13 @@ steps:
   - name: Setup Android SDK
     uses: android-actions/setup-android@v3
 
+  - name: Extract source
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y unzip
+      unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
+      test -f mobile_app/buildozer.spec
+
   - name: Install Android tools
     run: |
       yes | sdkmanager --licenses || true
@@ -44,11 +37,7 @@ steps:
 
   - name: Install dependencies
     run: |
-      sudo apt-get install -y \
-        git zip unzip build-essential \
-        autoconf automake libtool pkg-config cmake \
-        zlib1g-dev libncurses5-dev libncursesw5-dev \
-        libffi-dev libssl-dev
+      sudo apt-get install -y git zip build-essential autoconf automake libtool pkg-config cmake zlib1g-dev libncurses5-dev libncursesw5-dev libffi-dev libssl-dev
 
   - name: Install Buildozer
     run: |
