@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Get source code
-        uses: actions/checkout@v4
+      - name: دریافت کد پروژه
+        uses: actions/checkout@v5
 
-      - name: Extract project ZIP
+      - name: استخراج فایل فشرده
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
@@ -23,19 +23,20 @@ jobs:
           ls -la mobile_app
           test -f mobile_app/buildozer.spec
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: نصب پایتون
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - name: نصب جاوا
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install dependencies
+      - name: نصب وابستگی‌ها
         run: |
+          sudo apt-get update
           sudo apt-get install -y \
             git zip unzip \
             build-essential \
@@ -46,16 +47,16 @@ jobs:
             libncursesw5-dev \
             libffi-dev libssl-dev
 
-      - name: Install Buildozer
+      - name: نصب ابزار ساخت
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install buildozer cython==0.29.36
 
-      - name: Build APK
+      - name: ساخت برنامه اندروید
         working-directory: mobile_app
         run: buildozer -v android debug
 
-      - name: Upload APK
+      - name: ذخیره فایل APK
         uses: actions/upload-artifact@v4
         with:
           name: CryptoPumpHunter-APK
