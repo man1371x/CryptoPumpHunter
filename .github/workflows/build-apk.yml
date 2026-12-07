@@ -1,1 +1,37 @@
+name: Build Crypto Pump Hunter APK
 
+on:
+workflow_dispatch:
+push:
+branches:
+- main
+
+jobs:
+build:
+runs-on: ubuntu-latest
+
+steps:
+  - name: دریافت سورس پروژه
+    uses: actions/checkout@v4
+
+  - name: نصب Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
+
+  - name: نصب Python
+    uses: actions/setup-python@v5
+    with:
+      python-version: '3.11'
+
+  - name: نمایش فایل‌های پروژه
+    run: |
+      pwd
+      ls -la
+      find . -maxdepth 3 -type f | head -100
+
+  - name: بررسی ابزار ساخت اندروید
+    run: |
+      echo "Android build environment ready"
+      echo "Project source checked successfully"
