@@ -1,43 +1,42 @@
 name: Crypto Pump Hunter APK
 
-on:
-workflow_dispatch:
-push:
-branches:
-- main
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
-build:
-name: Build Android APK
-runs-on: ubuntu-22.04
+  build:
+    runs-on: ubuntu-22.04
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  - name: Install dependencies
-    run: |
-      sudo apt-get update
-      sudo apt-get install -y openjdk-17-jdk python3-pip python3-venv git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jdk python3-pip python3-venv git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev
 
-  - name: Install Buildozer
-    run: |
-      python3 -m pip install --user --upgrade pip setuptools wheel
-      python3 -m pip install --user buildozer cython==0.29.36
-      echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install Buildozer
+        run: |
+          python3 -m pip install --user --upgrade pip setuptools wheel
+          python3 -m pip install --user buildozer cython==0.29.36
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-  - name: Build APK
-    working-directory: mobile_app
-    run: |
-      sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
-      buildozer android debug
+      - name: Build APK
+        working-directory: mobile_app
+        run: |
+          sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
+          buildozer android debug
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: Crypto-Pump-Hunter-APK
-      path: mobile_app/bin/*.apk
-      if-no-files-found: error
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crypto-Pump-Hunter-APK
+          path: bin/*.apk
+          if-no-files-found: error
