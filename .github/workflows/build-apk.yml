@@ -1,6 +1,6 @@
 name: Crypto Pump Hunter APK
 
-'on':
+on:
 workflow_dispatch:
 push:
 branches:
@@ -20,15 +20,15 @@ env:
 
 steps:
   - name: Checkout
-    uses: actions/checkout@v5
+    uses: actions/checkout@v4
 
   - name: Setup Python
-    uses: actions/setup-python@v6
+    uses: actions/setup-python@v5
     with:
       python-version: '3.11'
 
   - name: Setup Java
-    uses: actions/setup-java@v5
+    uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
@@ -47,7 +47,6 @@ steps:
       wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
       unzip -q commandlinetools-linux-11076708_latest.zip
 
-      rm -rf "$ANDROID_HOME/cmdline-tools/latest"
       mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
       mv cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
 
