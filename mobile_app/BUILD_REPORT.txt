@@ -1,0 +1,67 @@
+CRYPTO PUMP HUNTER - BUILD REPORT
+Date: Mon Dec  7 13:00:49 +0330 2026
+
+Python:
+Python 3.13.13
+
+Project files:
+./BUILD_REPORT.txt
+./README.txt
+./__pycache__/live_engine.cpython-313.pyc
+./__pycache__/main.cpython-313.pyc
+./buildozer.spec
+./live_engine.py
+./main.py
+./mexc_proto/PrivateAccountV3Api.proto
+./mexc_proto/PrivateAccountV3Api_pb2.py
+./mexc_proto/PrivateDealsV3Api.proto
+./mexc_proto/PrivateDealsV3Api_pb2.py
+./mexc_proto/PrivateOrdersV3Api.proto
+./mexc_proto/PrivateOrdersV3Api_pb2.py
+./mexc_proto/PublicAggreBookTickerV3Api.proto
+./mexc_proto/PublicAggreBookTickerV3Api_pb2.py
+./mexc_proto/PublicAggreDealsV3Api.proto
+./mexc_proto/PublicAggreDealsV3Api_pb2.py
+./mexc_proto/PublicAggreDepthsV3Api.proto
+./mexc_proto/PublicAggreDepthsV3Api_pb2.py
+./mexc_proto/PublicBookTickerBatchV3Api.proto
+./mexc_proto/PublicBookTickerBatchV3Api_pb2.py
+./mexc_proto/PublicBookTickerV3Api.proto
+./mexc_proto/PublicBookTickerV3Api_pb2.py
+./mexc_proto/PublicDealsV3Api.proto
+./mexc_proto/PublicDealsV3Api_pb2.py
+./mexc_proto/PublicIncreaseDepthsBatchV3Api.proto
+./mexc_proto/PublicIncreaseDepthsBatchV3Api_pb2.py
+./mexc_proto/PublicIncreaseDepthsV3Api.proto
+./mexc_proto/PublicIncreaseDepthsV3Api_pb2.py
+./mexc_proto/PublicLimitDepthsV3Api.proto
+./mexc_proto/PublicLimitDepthsV3Api_pb2.py
+./mexc_proto/PublicMiniTickerV3Api.proto
+./mexc_proto/PublicMiniTickerV3Api_pb2.py
+./mexc_proto/PublicMiniTickersV3Api.proto
+./mexc_proto/PublicMiniTickersV3Api_pb2.py
+./mexc_proto/PublicSpotKlineV3Api.proto
+./mexc_proto/PublicSpotKlineV3Api_pb2.py
+./mexc_proto/PushDataV3ApiWrapper.proto
+./mexc_proto/PushDataV3ApiWrapper_pb2.py
+
+Build configuration:
+[app]
+title = Crypto Pump Hunter Pro
+package.name = cryptopumphunter
+package.domain = com.cryptopumphunter
+source.dir = .
+source.include_exts = py,proto,json,kv,png,jpg
+version = 1.0.0
+requirements = python3,kivy,websocket-client,protobuf
+orientation = portrait
+fullscreen = 0
+android.permissions = INTERNET
+android.api = 35
+android.minapi = 23
+android.archs = arm64-v8a
+android.accept_sdk_license = True
+
+[buildozer]
+log_level = 2
+warn_on_root = 1

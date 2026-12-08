@@ -1,77 +1,80 @@
 name: Crypto Pump Hunter APK
 
 'on':
-workflow_dispatch:
-push:
-branches:
-- main
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
-contents: read
+  contents: read
 
 jobs:
-build:
-runs-on: ubuntu-22.04
-timeout-minutes: 90
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
 
-env:
-  ANDROID_HOME: /usr/local/lib/android/sdk
-  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROIDSDK: /usr/local/lib/android/sdk
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  - name: Setup Python
-    uses: actions/setup-python@v5
-    with:
-      python-version: '3.11'
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-  - name: Setup Java
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '17'
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-  - name: Install Dependencies
-    run: |
-      sudo apt-get update
-      sudo apt-get install -y git zip unzip wget build-essential autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev libffi-dev libssl-dev cmake
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip wget build-essential autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev libffi-dev libssl-dev cmake
 
-  - name: Install Android SDK
-    run: |
-      set -e
-      mkdir -p "$ANDROID_HOME/cmdline-tools"
-      cd "$RUNNER_TEMP"
-      wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-      unzip -q commandlinetools-linux-11076708_latest.zip
-      mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
-      mv cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
-      yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-      "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-      echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-      echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-      test -f "$ANDROID_HOME/build-tools/35.0.0/aidl"
+      - name: Install Android SDK
+        run: |
+          set -e
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          cd "$RUNNER_TEMP"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q commandlinetools-linux-11076708_latest.zip
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          mv cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          echo "AIDL FOUND"
+          "$ANDROID_HOME/build-tools/35.0.0/aidl" --version
 
-  - name: Install Buildozer
-    run: |
-      python -m pip install --upgrade "pip<25" "setuptools<70" wheel
-      python -m pip install Cython==0.29.36 virtualenv buildozer==1.5.0
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade "pip<25" "setuptools<70" wheel
+          python -m pip install Cython==0.29.36 virtualenv buildozer==1.5.0
 
-  - name: Verify Project
-    run: |
-      test -f mobile_app/main.py
-      test -f mobile_app/buildozer.spec
+      - name: Verify Project
+        run: |
+          test -f mobile_app/main.py
+          test -f mobile_app/buildozer.spec
 
-  - name: Build APK
-    working-directory: mobile_app
-    run: buildozer -v android debug
+      - name: Build APK
+        working-directory: mobile_app
+        run: buildozer -v android debug
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: CryptoPumpHunter-APK
-      path: mobile_app/bin/*.apk
-      if-no-files-found: error
-      retention-days: 30
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CryptoPumpHunter-APK
+          path: mobile_app/bin/*.apk
+          if-no-files-found: error
+          retention-days: 30
