@@ -31,7 +31,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install system dependencies
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -45,18 +45,35 @@ jobs:
 
       - name: Install Buildozer
         run: |
-          python3 -m pip install --user --upgrade pip setuptools wheel
-          python3 -m pip install --user cython==0.29.36 buildozer
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-- name: Setup Android SDK
+          python3 -m venv "$RUNNER_TEMP/buildozer-venv"
+          "$RUNNER_TEMP/buildozer-venv/bin/pip" install --upgrade pip setuptools wheel
+          "$RUNNER_TEMP/buildozer-venv/bin/pip" install cython==0.29.36 buildozer
+          echo "$RUNNER_TEMP/buildozer-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android Build Tools
+      - name: Install Android SDK Tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.0.13004108"
-          yes | sdkmanager --licenses
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          echo "$ANDROID_SDK_ROOT/build-tools/35.0.0" >> $GITHUB_PATH
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -n "$SDK_ROOT"
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          sdkmanager --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;28.2.13676358"
+
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses || true
+
+          echo "$SDK_ROOT/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+          test -f "$SDK_ROOT/build-tools/35.0.0/aidl"
+          echo "Android SDK and AIDL verified"
 
       - name: Verify Environment
         run: |
@@ -64,13 +81,20 @@ jobs:
           python3 --version
           buildozer --version
           sdkmanager --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools/35.0.0/aidl"
 
       - name: Build APK
         working-directory: mobile_app
         env:
           BUILDOZER_WARN_ON_ROOT: 0
         run: |
+          set -e
           sed -i '/^[[:space:]]*android\.sdk_path[[:space:]]*=/d' buildozer.spec
+          sed -i '/^[[:space:]]*android\.ndk_path[[:space:]]*=/d' buildozer.spec
+
+          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME\nandroid.ndk_path = $ANDROID_HOME/ndk/28.2.13676358" buildozer.spec
+
           buildozer -v android debug
 
       - name: Upload APK
