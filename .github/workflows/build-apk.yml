@@ -1,76 +1,58 @@
 name: Build Crypto Pump Hunter APK
 
-'on':
-  push:
-  workflow_dispatch:
+on:
+workflow_dispatch:
+push:
+branches:
+- main
 
 jobs:
-  build:
-    runs-on: ubuntu-22.04
+build:
+runs-on: ubuntu-22.04
 
+steps:
+  - name: Checkout Project
+    uses: actions/checkout@v4
+
+  - name: Install Java and Python
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y \
+        openjdk-17-jdk \
+        python3-pip \
+        python3-venv \
+        git \
+        zip \
+        unzip \
+        autoconf \
+        libtool \
+        pkg-config \
+        zlib1g-dev \
+        libncurses5-dev \
+        libffi-dev \
+        libssl-dev
+
+  - name: Install Buildozer
+    run: |
+      python3 -m pip install --user --upgrade pip setuptools wheel
+      python3 -m pip install --user buildozer cython==0.29.36
+      echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
+
+  - name: Build APK
+    working-directory: mobile_app
     env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+    run: |
+      sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
+      buildozer android debug
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Extract source
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
-          test -f mobile_app/buildozer.spec
-
-      - name: Install Android tools
-        run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          echo "Using SDK manager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
-
-      - name: Connect Buildozer SDK
-        run: |
-          mkdir -p "$ANDROID_HOME/tools/bin"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          ln -sf "$SDKMANAGER" "$ANDROID_HOME/tools/bin/sdkmanager"
-          mkdir -p "$HOME/.buildozer/android/platform"
-          ln -sfn "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
-          ls -l "$HOME/.buildozer/android/platform/android-sdk/build-tools/35.0.0/aidl"
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y git zip build-essential autoconf automake libtool pkg-config cmake zlib1g-dev libncurses5-dev libncursesw5-dev libffi-dev libssl-dev
-
-      - name: Install Buildozer
-        run: |
-          python -m pip install --upgrade pip setuptools wheel
-          pip install buildozer cython==0.29.36
-
-      - name: Build APK
-        working-directory: mobile_app
-        run: |
-          buildozer -v android debug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: CryptoPumpHunter-APK
-          path: mobile_app/bin/*.apk
-          if-no-files-found: error
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Crypto-Pump-Hunter-APK
+      path: mobile_app/bin/*.apk
+      if-no-files-found: error
