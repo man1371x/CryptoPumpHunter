@@ -48,9 +48,15 @@ jobs:
           python3 -m pip install --user --upgrade pip setuptools wheel
           python3 -m pip install --user cython==0.29.36 buildozer
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Setup Android SDK
+- name: Setup Android SDK
         uses: android-actions/setup-android@v4
+
+      - name: Install Android Build Tools
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.0.13004108"
+          yes | sdkmanager --licenses
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+          echo "$ANDROID_SDK_ROOT/build-tools/35.0.0" >> $GITHUB_PATH
 
       - name: Verify Environment
         run: |
