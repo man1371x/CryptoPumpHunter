@@ -15,6 +15,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Find project
+        run: |
+          echo "Searching for buildozer.spec..."
+          find . -name buildozer.spec
+          SPEC=$(find . -name buildozer.spec | head -n 1)
+          if [ -z "$SPEC" ]; then
+            echo "ERROR: buildozer.spec not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$SPEC")" >> $GITHUB_ENV
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -26,19 +37,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install system dependencies
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            git zip unzip \
-            build-essential \
-            autoconf automake libtool \
-            pkg-config \
-            zlib1g-dev \
-            libffi-dev \
-            libssl-dev \
-            libltdl-dev \
-            cmake
+          sudo apt-get install -y git zip unzip build-essential \
+            autoconf automake libtool pkg-config \
+            zlib1g-dev libffi-dev libssl-dev libltdl-dev cmake
 
       - name: Install Buildozer
         run: |
@@ -46,13 +50,13 @@ jobs:
           pip install buildozer cython==0.29.36
 
       - name: Build APK
-        working-directory: mobile_app
         run: |
+          cd "$PROJECT_DIR"
           buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Crypto-Pump-Hunter-APK
-          path: mobile_app/bin/*.apk
+          path: "**/bin/*.apk"
           if-no-files-found: error
