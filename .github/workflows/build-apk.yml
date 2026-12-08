@@ -15,6 +15,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Extract APK Source
+        run: |
+          echo "Checking source archive..."
+          test -f CryptoPumpHunter_APK_SOURCE.zip
+          unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
+          test -f mobile_app/main.py
+          test -f mobile_app/buildozer.spec
+          test -f mobile_app/live_engine.py
+          echo "Source files verified successfully"
+
       - name: Setup Java 17
         uses: actions/setup-java@v5
         with:
