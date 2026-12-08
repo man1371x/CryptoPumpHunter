@@ -66,6 +66,13 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CryptoPumpHunter-APK
-          path: mobile_app/bin/*.apk
-          if-no-files-found: error
+      - name: Build APK
+        working-directory: mobile_app
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          sed -i '/android\.sdk_path[[:space:]]*=/d' buildozer.spec
+          sed -i '/^\[app\]/a android.sdk_path = /usr/local/lib/android/sdk' buildozer.spec
+          grep -n 'android.sdk_path' buildozer.spec
+          buildozer -v android debug
