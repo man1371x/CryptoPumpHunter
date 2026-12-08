@@ -9,45 +9,58 @@ name: Crypto Pump Hunter APK
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify Java
-        run: |
-          java -version
-          echo $JAVA_HOME
-
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip python3-venv git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev
+          sudo apt-get install -y \
+            git zip unzip \
+            python3-pip python3-venv \
+            autoconf automake libtool libltdl-dev \
+            pkg-config cmake \
+            zlib1g-dev \
+            libncurses5-dev libncursesw5-dev libtinfo5 \
+            libffi-dev libssl-dev
 
       - name: Install Buildozer
         run: |
           python3 -m pip install --user --upgrade pip setuptools wheel
-          python3 -m pip install --user buildozer cython==0.29.36
+          python3 -m pip install --user cython==0.29.36 buildozer
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+
+      - name: Verify Environment
+        run: |
+          java -version
+          python3 --version
+          buildozer --version
+          sdkmanager --version
 
       - name: Build APK
         working-directory: mobile_app
+        env:
+          BUILDOZER_WARN_ON_ROOT: 0
         run: |
-          sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
-          buildozer android debug
+          sed -i '/^[[:space:]]*android\.sdk_path[[:space:]]*=/d' buildozer.spec
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Crypto-Pump-Hunter-APK
-          path: bin/*.apk
+          path: mobile_app/bin/*.apk
           if-no-files-found: error
+          retention-days: 7
