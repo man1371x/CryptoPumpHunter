@@ -15,86 +15,59 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract APK Source
-        run: |
-          echo "Checking source archive..."
-          test -f CryptoPumpHunter_APK_SOURCE.zip
-          unzip -o CryptoPumpHunter_APK_SOURCE.zip -d .
-          test -f mobile_app/main.py
-          test -f mobile_app/buildozer.spec
-          test -f mobile_app/live_engine.py
-          echo "Source files verified successfully"
-
       - name: Setup Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install System Dependencies
+      - name: Verify Java
+        run: |
+          java -version
+          echo $JAVA_HOME
+
+      - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip \
-            python3-pip python3-venv \
-            autoconf automake libtool libltdl-dev \
-            pkg-config cmake \
+            python3-pip \
+            python3-venv \
+            git \
+            zip \
+            unzip \
+            autoconf \
+            libtool \
+            pkg-config \
             zlib1g-dev \
-            libncurses5-dev libncursesw5-dev libtinfo5 \
-            libffi-dev libssl-dev
+            libncurses5-dev \
+            libffi-dev \
+            libssl-dev
 
       - name: Install Buildozer
         run: |
-          python3 -m venv "$RUNNER_TEMP/buildozer-venv"
-          "$RUNNER_TEMP/buildozer-venv/bin/pip" install --upgrade pip setuptools wheel
-          "$RUNNER_TEMP/buildozer-venv/bin/pip" install cython==0.29.36 buildozer
-          echo "$RUNNER_TEMP/buildozer-venv/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --user --upgrade pip setuptools wheel
+          python3 -m pip install --user buildozer cython==0.29.36
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK Tools
+      - name: Prepare Build Environment
         run: |
-          set -e
-          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          test -n "$SDK_ROOT"
+          CFG="${RUNNER_TEMP}/buildozer-venv/pyvenv.cfg"
 
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-
-          sdkmanager --sdk_root="$SDK_ROOT" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;28.2.13676358"
-
-          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses || true
-
-          echo "$SDK_ROOT/build-tools/35.0.0" >> "$GITHUB_PATH"
-
-          test -f "$SDK_ROOT/build-tools/35.0.0/aidl"
-          echo "Android SDK and AIDL verified"
-
-      - name: Verify Environment
-        run: |
-          java -version
-          python3 --version
-          buildozer --version
-          sdkmanager --version
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          if [ -f "$CFG" ]; then
+            sed -i 's/include-system-site-packages = false/include-system-site-packages = true/' "$CFG"
+            cat "$CFG"
+          else
+            echo "Buildozer virtual environment config not found yet."
+          fi
 
       - name: Build APK
         working-directory: mobile_app
-        env:
-          BUILDOZER_WARN_ON_ROOT: 0
         run: |
           set -e
-          sed -i '/^[[:space:]]*android\.sdk_path[[:space:]]*=/d' buildozer.spec
-          sed -i '/^[[:space:]]*android\.ndk_path[[:space:]]*=/d' buildozer.spec
-
-          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME\nandroid.ndk_path = $ANDROID_HOME/ndk/28.2.13676358" buildozer.spec
-
+          sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
           buildozer -v android debug
 
       - name: Upload APK
@@ -103,4 +76,3 @@ jobs:
           name: Crypto-Pump-Hunter-APK
           path: mobile_app/bin/*.apk
           if-no-files-found: error
-          retention-days: 7
