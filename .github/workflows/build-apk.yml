@@ -1,6 +1,6 @@
 name: Crypto Pump Hunter APK
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
