@@ -15,13 +15,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Find project
+      - name: Extract APK Source
         run: |
-          echo "Searching for buildozer.spec..."
-          find . -name buildozer.spec
-          SPEC=$(find . -name buildozer.spec | head -n 1)
+          unzip -o CryptoPumpHunter_APK_SOURCE.zip -d source
+          find source -name buildozer.spec
+
+      - name: Find Project
+        run: |
+          SPEC=$(find source -name buildozer.spec | head -n 1)
           if [ -z "$SPEC" ]; then
-            echo "ERROR: buildozer.spec not found"
+            echo "buildozer.spec not found"
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> $GITHUB_ENV
@@ -37,12 +40,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip build-essential \
-            autoconf automake libtool pkg-config \
-            zlib1g-dev libffi-dev libssl-dev libltdl-dev cmake
+          autoconf automake libtool pkg-config \
+          zlib1g-dev libffi-dev libssl-dev libltdl-dev cmake
 
       - name: Install Buildozer
         run: |
@@ -58,5 +61,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Crypto-Pump-Hunter-APK
-          path: "**/bin/*.apk"
+          path: source/**/bin/*.apk
           if-no-files-found: error
