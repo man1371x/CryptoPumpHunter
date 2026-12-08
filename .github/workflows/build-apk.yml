@@ -1,4 +1,4 @@
-name: Build Crypto Pump Hunter APK
+name: Crypto Pump Hunter APK
 
 on:
 workflow_dispatch:
@@ -8,44 +8,29 @@ branches:
 
 jobs:
 build:
+name: Build Android APK
 runs-on: ubuntu-22.04
 
 steps:
-  - name: Checkout Project
+  - name: Checkout
     uses: actions/checkout@v4
 
-  - name: Install Java and Python
+  - name: Install dependencies
     run: |
       sudo apt-get update
-      sudo apt-get install -y \
-        openjdk-17-jdk \
-        python3-pip \
-        python3-venv \
-        git \
-        zip \
-        unzip \
-        autoconf \
-        libtool \
-        pkg-config \
-        zlib1g-dev \
-        libncurses5-dev \
-        libffi-dev \
-        libssl-dev
+      sudo apt-get install -y openjdk-17-jdk python3-pip python3-venv git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev
 
   - name: Install Buildozer
     run: |
       python3 -m pip install --user --upgrade pip setuptools wheel
       python3 -m pip install --user buildozer cython==0.29.36
-      echo "$HOME/.local/bin" >> $GITHUB_PATH
+      echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
   - name: Setup Android SDK
     uses: android-actions/setup-android@v3
 
   - name: Build APK
     working-directory: mobile_app
-    env:
-      ANDROID_HOME: ${{ env.ANDROID_HOME }}
-      ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
     run: |
       sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
       buildozer android debug
