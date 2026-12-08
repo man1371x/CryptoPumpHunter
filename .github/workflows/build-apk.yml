@@ -1,6 +1,6 @@
 name: Crypto Pump Hunter APK
 
-'on':
+on:
   workflow_dispatch:
   push:
     branches:
@@ -15,60 +15,40 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify Java
-        run: |
-          java -version
-          echo $JAVA_HOME
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            python3-pip \
-            python3-venv \
-            git \
-            zip \
-            unzip \
-            autoconf \
-            libtool \
+            git zip unzip \
+            build-essential \
+            autoconf automake libtool \
             pkg-config \
             zlib1g-dev \
-            libncurses5-dev \
             libffi-dev \
-            libssl-dev
+            libssl-dev \
+            libltdl-dev \
+            cmake
 
       - name: Install Buildozer
         run: |
-          python3 -m pip install --user --upgrade pip setuptools wheel
-          python3 -m pip install --user buildozer cython==0.29.36
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Prepare Build Environment
-        run: |
-          CFG="${RUNNER_TEMP}/buildozer-venv/pyvenv.cfg"
-
-          if [ -f "$CFG" ]; then
-            sed -i 's/include-system-site-packages = false/include-system-site-packages = true/' "$CFG"
-            cat "$CFG"
-          else
-            echo "Buildozer virtual environment config not found yet."
-          fi
+          python -m pip install --upgrade pip setuptools wheel
+          pip install buildozer cython==0.29.36
 
       - name: Build APK
         working-directory: mobile_app
         run: |
-          set -e
-          sed -i '/android.sdk_path[[:space:]]*=/d' buildozer.spec
-          buildozer -v android debug
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
