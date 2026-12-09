@@ -13,22 +13,7 @@ import PushDataV3ApiWrapper_pb2
 
 EXCHANGES = {
     "BINANCE": {
-        "url": "wss://stream.binance.com:9443/stream?streams=btcusdt@trade/ethusdt@trade"
-    },
-    "BYBIT": {
-        "url": "wss://stream.bybit.com/v5/public/spot"
-    },
-    "OKX": {
-        "url": "wss://ws.okx.com:8443/ws/v5/public"
-    },
-    "KUCOIN": {
-        "url": "wss://ws-api-spot.kucoin.com"
-    },
-    "GATE.IO": {
-        "url": "wss://api.gateio.ws/ws/v4/"
-    },
-    "MEXC": {
-        "url": "wss://wbs-api.mexc.com/ws"
+        "url": "wss://stream.binance.com:9443/stream"
     }
 }
 
@@ -228,8 +213,8 @@ class LiveEngine:
                         if t["time"] >= cutoff
                     ]
 
-                    if len(history) > 5000:
-                        del history[:-5000]
+                    if len(history) > 1200:
+                        del history[:-1200]
 
         self.evaluate_signal_performance(exchange, symbol, price, now)
 
@@ -387,30 +372,140 @@ class LiveEngine:
                 time.sleep(delay)
                 delay = min(delay + 5, 30)
 
-    def run_exchange(self, exchange, config):
-        if exchange == "KUCOIN":
-            self.run_kucoin()
-            return
+
+    def stop(self):
+        self.running = False
+        with self.lock:
+            sockets = list(getattr(self, "binance_sockets", []))
+        for ws in sockets:
+            try:
+                ws.close()
+            except Exception:
+                pass
+
+    def _run_binance_batch(self, url):
         delay = 5
 
         while self.running:
+            ws = None
             try:
                 ws = websocket.WebSocketApp(
-                    config["url"],
-                    on_open=lambda ws: self.on_open(exchange, ws),
-                    on_message=lambda ws, msg: self.on_message(exchange, ws, msg),
-                    on_error=lambda ws, err: print(exchange, "ERROR:", err),
-                    on_close=lambda ws, code, msg: print(exchange, "DISCONNECTED")
+                    url,
+                    on_open=lambda ws: print("BINANCE STREAM CONNECTED"),
+                    on_message=lambda ws, msg: self.on_message("BINANCE", ws, msg),
+                    on_error=lambda ws, err: print("BINANCE ERROR:", str(err)[:120]),
+                    on_close=lambda ws, code, msg: print("BINANCE STREAM DISCONNECTED")
                 )
 
+                with self.lock:
+                    if not hasattr(self, "binance_sockets"):
+                        self.binance_sockets = []
+                    self.binance_sockets.append(ws)
+
                 ws.run_forever(ping_interval=20, ping_timeout=10)
+                delay = 5
 
             except Exception as error:
-                print(exchange, "CONNECTION ERROR:", error)
+                print("BINANCE STREAM ERROR:", str(error)[:150])
+
+            finally:
+                if ws is not None:
+                    with self.lock:
+                        sockets = getattr(self, "binance_sockets", [])
+                        if ws in sockets:
+                            sockets.remove(ws)
 
             if self.running:
                 time.sleep(delay)
                 delay = min(delay + 5, 30)
+
+    def run_binance(self):
+        delay = 5
+
+        while self.running:
+            try:
+                request = urllib.request.Request(
+                    "https://api.binance.com/api/v3/exchangeInfo",
+                    headers={"User-Agent": "CryptoPumpHunterPro/1.0"}
+                )
+
+                with urllib.request.urlopen(request, timeout=25) as response:
+                    info = json.loads(response.read().decode("utf-8"))
+
+                excluded = ("UP", "DOWN", "BULL", "BEAR", "2L", "2S", "3L", "3S")
+                symbols = []
+
+                for item in info.get("symbols", []):
+                    if item.get("status") != "TRADING":
+                        continue
+                    if item.get("quoteAsset") != "USDT":
+                        continue
+                    if not item.get("isSpotTradingAllowed", True):
+                        continue
+
+                    base = item.get("baseAsset", "").upper()
+                    if not base or base.endswith(excluded):
+                        continue
+
+                    symbol = item.get("symbol", "").lower()
+                    if symbol:
+                        symbols.append(symbol)
+
+                symbols = sorted(set(symbols))
+
+                if not symbols:
+                    raise RuntimeError("No active USDT spot markets received")
+
+                batch_size = 100
+                batches = [
+                    symbols[i:i + batch_size]
+                    for i in range(0, len(symbols), batch_size)
+                ]
+
+                print("=" * 45)
+                print("CRYPTO PUMP HUNTER PRO")
+                print("EXCHANGE: BINANCE SPOT")
+                print("ACTIVE USDT MARKETS:", len(symbols))
+                print("WEBSOCKET CONNECTIONS:", len(batches))
+                print("=" * 45)
+
+                with self.lock:
+                    self.binance_sockets = []
+
+                for batch in batches:
+                    if not self.running:
+                        break
+
+                    streams = "/".join(
+                        symbol + "@trade" for symbol in batch
+                    )
+                    url = (
+                        "wss://stream.binance.com:9443/stream?streams="
+                        + streams
+                    )
+
+                    threading.Thread(
+                        target=self._run_binance_batch,
+                        args=(url,),
+                        daemon=True
+                    ).start()
+
+                    time.sleep(0.15)
+
+                while self.running:
+                    time.sleep(1)
+
+                return
+
+            except Exception as error:
+                print("BINANCE MARKET ERROR:", str(error)[:180])
+                if self.running:
+                    time.sleep(delay)
+                    delay = min(delay + 5, 30)
+
+    def run_exchange(self, exchange, config):
+        if exchange == "BINANCE":
+            self.run_binance()
 
     def start(self):
         print("=" * 55)

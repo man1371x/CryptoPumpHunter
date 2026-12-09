@@ -219,6 +219,7 @@ class HunterApp(App):
             )
             instance.height = size[1]
 
+
     def toggle_connection(self, instance):
         if not self.connected:
             self.engine.running = True
@@ -235,7 +236,7 @@ class HunterApp(App):
             self.status.text = self.tr("connecting")
 
         else:
-            self.engine.running = False
+            self.engine.stop()
             self.connected = False
             self.connect_button.text = self.tr("start")
             self.status.text = self.tr("stopped")
@@ -330,9 +331,7 @@ class HunterApp(App):
 
         self.status.text = self.display_text(status_text)
 
+
     def on_stop(self):
-        self.engine.running = False
+        self.engine.stop()
 
-
-if __name__ == "__main__":
-    HunterApp().run()
