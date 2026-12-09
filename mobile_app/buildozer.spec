@@ -5,7 +5,7 @@ package.domain = com.cryptopumphunter
 source.dir = .
 source.include_exts = py,proto,json,kv,png,jpg
 version = 1.0.0
-requirements = python3,kivy,websocket-client,protobuf
+requirements = python3,kivy,websocket-client,protobuf,charset-normalizer==2.1.1
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET
